@@ -132,7 +132,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	ready := conditions.Get(obj, meta.ReadyCondition)
-	log.Info("FRESH GET GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+	var rdyObsGen int64
+	rdyObsGen = -1
+	if ready != nil {
+		rdyObsGen = ready.ObservedGeneration
+	}
+	log.Info("FRESH GET GEN: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	if !isValidChartRef(obj) {
 		return ctrl.Result{}, reconcile.TerminalError(fmt.Errorf("invalid Chart reference"))
@@ -144,7 +149,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	// Always attempt to patch the object after each reconciliation.
 	defer func() {
 		ready := conditions.Get(obj, meta.ReadyCondition)
-		log.Info("REC DEFER GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
+		rdyObsGen = -1
+		if ready != nil {
+			rdyObsGen = ready.ObservedGeneration
+		}
+		log.Info("REC DEFER GEN: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 		if v, ok := meta.ReconcileAnnotationValue(obj.GetAnnotations()); ok {
 			obj.Status.SetLastHandledReconcileRequest(v)
@@ -185,7 +195,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		r.Metrics.RecordDuration(ctx, obj, start)
 
 		ready = conditions.Get(obj, meta.ReadyCondition)
-		log.Info("REC DEFER GEN END: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
+		rdyObsGen = -1
+		if ready != nil {
+			rdyObsGen = ready.ObservedGeneration
+		}
+		log.Info("REC DEFER GEN END: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 		log.Info("________________________________________________")
 	}()
 
@@ -210,7 +225,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	}
 
 	ready = conditions.Get(obj, meta.ReadyCondition)
-	log.Info("BEFORE HC GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
+	rdyObsGen = -1
+	if ready != nil {
+		rdyObsGen = ready.ObservedGeneration
+	}
+	log.Info("BEFORE HC GEN: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	// Configure custom health checks.
 	statusReader, err := cel.NewStatusReader(obj.Spec.HealthCheckExprs)
@@ -224,7 +244,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	}
 
 	ready = conditions.Get(obj, meta.ReadyCondition)
-	log.Info("AFTER HC GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
+	rdyObsGen = -1
+	if ready != nil {
+		rdyObsGen = ready.ObservedGeneration
+	}
+	log.Info("AFTER HC GEN: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	// Reconcile the HelmChart template.
 	if err := r.reconcileChartTemplate(ctx, obj); err != nil {
@@ -232,7 +257,12 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	}
 
 	ready = conditions.Get(obj, meta.ReadyCondition)
-	log.Info("AFTER TEMPLATE GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
+	rdyObsGen = -1
+	if ready != nil {
+		rdyObsGen = ready.ObservedGeneration
+	}
+	log.Info("AFTER TEMPLATE GEN: " + strconv.FormatBool(rdyObsGen != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	return r.reconcileRelease(ctx, patchHelper, obj, statusReader)
 }
@@ -448,6 +478,7 @@ func (r *HelmReleaseReconciler) reconcileRelease(ctx context.Context,
 		Object: obj,
 		Chart:  loadedChart,
 		Values: values,
+		Log:    log,
 	}); err != nil {
 		// Handle health check cancellation due to requeue.
 		// Check if a new reconciliation request has been enqueued and the interrupt context was canceled.

@@ -141,7 +141,12 @@ func DetermineReleaseState(ctx context.Context, cfg *action.ConfigFactory, req *
 		ready := conditions.Get(req.Object, meta.ReadyCondition)
 		log := ctrl.LoggerFrom(ctx).V(logger.InfoLevel)
 
-		log.Info("READYGEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+		var rdyObsGen int64
+		rdyObsGen = -1
+		if ready != nil {
+			rdyObsGen = ready.ObservedGeneration
+		}
+		log.Info("READYGEN: " + strconv.FormatBool(rdyObsGen != req.Object.Generation) + " " + strconv.FormatInt(rdyObsGen, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
 
 		// Verify the release is in sync with the desired configuration.
 		if err = action.VerifyRelease(rls, cur, req.Chart.Metadata, req.Values); err != nil {
@@ -160,8 +165,11 @@ func DetermineReleaseState(ctx context.Context, cfg *action.ConfigFactory, req *
 		// get stuck in this check due to a mismatch forever.  The value can't
 		// change without a new generation. Hence, compare the observed digest
 		// for new generations only.
-
-		log.Info("READYGEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+		rdyObsGen = -1
+		if ready != nil {
+			rdyObsGen = ready.ObservedGeneration
+		}
+		log.Info("READYGEN: " + strconv.FormatBool(rdyObsGen != req.Object.Generation) + " " + strconv.FormatInt(rdyObsGen, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
 
 		log.Info(fmt.Sprintf("+%v", ready))
 

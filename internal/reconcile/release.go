@@ -18,6 +18,7 @@ package reconcile
 
 import (
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -249,12 +250,13 @@ func summarize(req *Request) {
 		conditions.Delete(req.Object, meta.StalledCondition)
 	}
 
+	req.Log.Info(fmt.Sprintf("SUMMARIZE gen:%v attempt:%v %+v", req.Object.Generation, req.Object.Status.LastAttemptedGeneration, req.Object.Dump()))
 	conditions.Set(req.Object, &metav1.Condition{
 		Type:               meta.ReadyCondition,
 		Status:             status,
 		Reason:             conds[0].Reason,
 		Message:            conds[0].Message,
-		ObservedGeneration: req.Object.Generation,
+		ObservedGeneration: req.Object.Status.LastAttemptedGeneration,
 	})
 }
 

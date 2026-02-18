@@ -172,7 +172,12 @@ func (r *AtomicRelease) Reconcile(ctx context.Context, req *Request) error {
 	log.Info("ATOMIC START " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump() + " observed: " + strconv.FormatInt(req.Object.Status.ObservedGeneration, 10) + string([]rune(req.Object.Status.ObservedPostRenderersDigest)[6:14]) + "  " + string([]rune(postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()))[6:14])
 
 	ready := conditions.Get(req.Object, meta.ReadyCondition)
-	log.Info("ATOMIC GEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+	var rdyObsGen int64
+	rdyObsGen = -1
+	if ready != nil {
+		rdyObsGen = ready.ObservedGeneration
+	}
+	log.Info("ATOMIC GEN: " + strconv.FormatBool(rdyObsGen != req.Object.Generation) + " " + strconv.FormatInt(rdyObsGen, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
 
 	var (
 		previous ReconcilerTypeSet

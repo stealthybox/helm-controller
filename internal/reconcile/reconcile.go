@@ -23,6 +23,7 @@ import (
 	helmchart "helm.sh/helm/v4/pkg/chart/v2"
 
 	v2 "github.com/fluxcd/helm-controller/api/v2"
+	"github.com/go-logr/logr"
 )
 
 const (
@@ -83,6 +84,8 @@ type Request struct {
 	// Values is the Helm chart values to be used for the installation or
 	// upgrade.
 	Values helmchartutil.Values
+
+	Log logr.Logger
 }
 
 // ActionReconciler is an interface which defines the methods that a reconciler
