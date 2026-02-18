@@ -17,6 +17,8 @@ limitations under the License.
 package v2
 
 import (
+	"bytes"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +27,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/yaml"
 
+	"github.com/davecgh/go-spew/spew"
 	"github.com/fluxcd/pkg/apis/kustomize"
 	"github.com/fluxcd/pkg/apis/meta"
 )
@@ -1367,6 +1370,14 @@ type HelmRelease struct {
 	Spec HelmReleaseSpec `json:"spec,omitempty"`
 	// +kubebuilder:default:={"observedGeneration":-1}
 	Status HelmReleaseStatus `json:"status,omitempty"`
+}
+
+func (in *HelmRelease) Dump() string {
+	return "STATE " + strconv.FormatInt(in.Generation, 10) + func() string {
+		var w bytes.Buffer
+		spew.Fprintf(&w, "%+v %+v", in.Spec, in.Status)
+		return w.String()
+	}()
 }
 
 // GetDriftDetection returns the configuration for detecting and handling

@@ -3,6 +3,7 @@ module github.com/fluxcd/helm-controller/api
 go 1.25.0
 
 require (
+	github.com/davecgh/go-spew v1.1.1
 	github.com/fluxcd/pkg/apis/kustomize v1.15.0
 	github.com/fluxcd/pkg/apis/meta v1.25.0
 	k8s.io/apiextensions-apiserver v0.35.0
