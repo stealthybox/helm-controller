@@ -20,10 +20,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/davecgh/go-spew/spew"
 	"github.com/fluxcd/cli-utils/pkg/kstatus/polling"
 	"github.com/fluxcd/cli-utils/pkg/kstatus/polling/clusterreader"
 	"github.com/fluxcd/cli-utils/pkg/kstatus/polling/engine"
@@ -129,6 +131,8 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	if err := r.Get(ctx, req.NamespacedName, obj); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	ready := conditions.Get(obj, meta.ReadyCondition)
+	log.Info("FRESH GET GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	if !isValidChartRef(obj) {
 		return ctrl.Result{}, reconcile.TerminalError(fmt.Errorf("invalid Chart reference"))
@@ -139,6 +143,9 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	// Always attempt to patch the object after each reconciliation.
 	defer func() {
+		ready := conditions.Get(obj, meta.ReadyCondition)
+		log.Info("REC DEFER GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
 		if v, ok := meta.ReconcileAnnotationValue(obj.GetAnnotations()); ok {
 			obj.Status.SetLastHandledReconcileRequest(v)
 		}
@@ -176,6 +183,10 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 		// Record the duration of the reconciliation.
 		r.Metrics.RecordDuration(ctx, obj, start)
+
+		ready = conditions.Get(obj, meta.ReadyCondition)
+		log.Info("REC DEFER GEN END: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+		log.Info("________________________________________________")
 	}()
 
 	// Examine if the object is under deletion.
@@ -198,6 +209,9 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		return ctrl.Result{}, nil
 	}
 
+	ready = conditions.Get(obj, meta.ReadyCondition)
+	log.Info("BEFORE HC GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
 	// Configure custom health checks.
 	statusReader, err := cel.NewStatusReader(obj.Spec.HealthCheckExprs)
 	if err != nil {
@@ -209,10 +223,16 @@ func (r *HelmReleaseReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		return ctrl.Result{}, reconcile.TerminalError(err)
 	}
 
+	ready = conditions.Get(obj, meta.ReadyCondition)
+	log.Info("AFTER HC GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
+
 	// Reconcile the HelmChart template.
 	if err := r.reconcileChartTemplate(ctx, obj); err != nil {
 		return ctrl.Result{}, err
 	}
+
+	ready = conditions.Get(obj, meta.ReadyCondition)
+	log.Info("AFTER TEMPLATE GEN: " + strconv.FormatBool(ready.ObservedGeneration != obj.Generation) + "_ready_obsgen_!=objgen  " + obj.Dump())
 
 	return r.reconcileRelease(ctx, patchHelper, obj, statusReader)
 }
@@ -389,6 +409,15 @@ func (r *HelmReleaseReconciler) reconcileRelease(ctx context.Context,
 		log.V(logger.DebugLevel).Info(fmt.Sprintf("resetting failure count (%s)", reason))
 		obj.Status.ClearFailures()
 	}
+
+	// // Invalidate the observed post-renderers digest if the previous reconciliation attempt
+	// // was not observed. This ensures that the post-renderers digest check in DetermineReleaseState
+	// // does not return a false positive InSync when the previous attempt changed the post-renderers
+	// // but the observed state was not updated.
+	// if obj.Status.LastAttemptedGeneration > obj.Status.ObservedGeneration {
+	// 	obj.Status.ObservedPostRenderersDigest = ""
+	// 	obj.Status.ObservedCommonMetadataDigest = ""
+	// }
 
 	// Set last attempt values.
 	obj.Status.LastAttemptedGeneration = obj.Generation
@@ -837,7 +866,11 @@ func (r *HelmReleaseReconciler) waitForHistoryCacheSync(obj *v2.HelmRelease) wai
 			}
 			return false, err
 		}
-		return apiequality.Semantic.DeepEqual(obj.Status.History, newObj.Status.History), nil
+		log := ctrl.LoggerFrom(ctx)
+		stat := apiequality.Semantic.DeepEqual(obj.Status.History, newObj.Status.History)
+		log.Info("WAITING OLD: " + fmt.Sprintf(" %v", stat) + spew.Sdump("%+v", obj.Status.History))
+		log.Info("WAITING NEW: " + fmt.Sprintf(" %v", stat) + spew.Sdump("%+v", newObj.Status.History))
+		return stat, nil
 	}
 }
 

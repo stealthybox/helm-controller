@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -168,6 +169,11 @@ func (cleanReleaseStrategy) MustStop(current ReconcilerType, _ ReconcilerTypeSet
 func (r *AtomicRelease) Reconcile(ctx context.Context, req *Request) error {
 	log := ctrl.LoggerFrom(ctx).V(logger.InfoLevel)
 
+	log.Info("ATOMIC START " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump() + " observed: " + strconv.FormatInt(req.Object.Status.ObservedGeneration, 10) + string([]rune(req.Object.Status.ObservedPostRenderersDigest)[6:14]) + "  " + string([]rune(postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()))[6:14])
+
+	ready := conditions.Get(req.Object, meta.ReadyCondition)
+	log.Info("ATOMIC GEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+
 	var (
 		previous ReconcilerTypeSet
 		next     ActionReconciler
@@ -228,6 +234,7 @@ func (r *AtomicRelease) Reconcile(ctx context.Context, req *Request) error {
 					if req.Object.Spec.PostRenderers != nil {
 						// Update the post-renderers digest if the post-renderers exist.
 						req.Object.Status.ObservedPostRenderersDigest = postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()
+						log.Info("ATOMIC END " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump() + " observed: " + strconv.FormatInt(req.Object.Status.ObservedGeneration, 10) + string([]rune(req.Object.Status.ObservedPostRenderersDigest)[6:14]) + "  " + string([]rune(postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()))[6:14])
 					}
 					req.Object.Status.ObservedCommonMetadataDigest = ""
 					if req.Object.Spec.CommonMetadata != nil {
@@ -279,7 +286,7 @@ func (r *AtomicRelease) Reconcile(ctx context.Context, req *Request) error {
 			}
 
 			// Run the action sub-reconciler.
-			log.Info(fmt.Sprintf("running '%s' action with timeout of %s", next.Name(), timeoutForAction(next, req.Object).String()))
+			log.Info(fmt.Sprintf("running '%s' action with timeout of %s %s", next.Name(), timeoutForAction(next, req.Object).String(), req.Object.Dump()))
 			if err = next.Reconcile(ctx, req); err != nil {
 				log.V(logger.DebugLevel).Info(
 					fmt.Sprintf("action reconciler %s of type %s returned error: %s", next.Name(), next.Type(), err),
@@ -344,7 +351,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 	switch state.Status {
 	case ReleaseStatusInSync:
-		log.Info("release in-sync with desired state")
+		log.Info("release in-sync with desired state " + req.Object.Dump())
 
 		if retry := req.Object.GetActiveRetry(); retry != nil {
 			req.Object.Status.History.TruncateIgnoringPreviousSnapshots()
@@ -361,7 +368,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 		}
 
 		if forceRequested {
-			log.Info(msgWithReason("forcing upgrade for in-sync release", "force requested through annotation"))
+			log.Info(msgWithReason("forcing upgrade for in-sync release", "force requested through annotation", req.Object))
 			return NewUpgrade(r.configFactory, r.eventRecorder), nil
 		}
 
@@ -387,14 +394,14 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 		return nil, nil
 	case ReleaseStatusLocked:
-		log.Info(msgWithReason("release locked", state.Reason))
+		log.Info(msgWithReason("release locked", state.Reason, req.Object))
 		return NewUnlock(r.configFactory, r.eventRecorder), nil
 	case ReleaseStatusAbsent:
-		log.Info(msgWithReason("release not installed", state.Reason))
+		log.Info(msgWithReason("release not installed", state.Reason, req.Object))
 
 		if req.Object.GetInstall().GetRemediation().RetriesExhausted(req.Object) {
 			if forceRequested {
-				log.Info(msgWithReason("forcing install while out of retries", "force requested through annotation"))
+				log.Info(msgWithReason("forcing install while out of retries", "force requested through annotation", req.Object))
 				return NewInstall(r.configFactory, r.eventRecorder), nil
 			}
 
@@ -403,18 +410,18 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 		return NewInstall(r.configFactory, r.eventRecorder), nil
 	case ReleaseStatusUnmanaged:
-		log.Info(msgWithReason("release not managed by controller", state.Reason))
+		log.Info(msgWithReason("release not managed by controller", state.Reason, req.Object))
 
 		// Clear the history as we can no longer rely on it.
 		req.Object.Status.ClearHistory()
 
 		return NewUpgrade(r.configFactory, r.eventRecorder), nil
 	case ReleaseStatusOutOfSync:
-		log.Info(msgWithReason("release out-of-sync with desired state", state.Reason))
+		log.Info(msgWithReason("release out-of-sync with desired state", state.Reason, req.Object))
 
 		if req.Object.GetUpgrade().GetRemediation().RetriesExhausted(req.Object) {
 			if forceRequested {
-				log.Info(msgWithReason("forcing upgrade while out of retries", "force requested through annotation"))
+				log.Info(msgWithReason("forcing upgrade while out of retries", "force requested through annotation", req.Object))
 				return NewUpgrade(r.configFactory, r.eventRecorder), nil
 			}
 
@@ -423,7 +430,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 		return NewUpgrade(r.configFactory, r.eventRecorder), nil
 	case ReleaseStatusDrifted:
-		log.Info(msgWithReason("detected changes in cluster state", diff.SummarizeDiffSetBrief(state.Diff)))
+		log.Info(msgWithReason("detected changes in cluster state", diff.SummarizeDiffSetBrief(state.Diff), req.Object))
 		for _, change := range state.Diff {
 			switch change.Type {
 			case jsondiff.DiffTypeCreate:
@@ -451,7 +458,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 		return nil, nil
 	case ReleaseStatusUntested:
-		log.Info(msgWithReason("release has not been tested", state.Reason))
+		log.Info(msgWithReason("release has not been tested", state.Reason, req.Object))
 
 		// Since an untested release indicates that the release is already
 		// in-sync, remove any remediated condition if present and replace it
@@ -469,7 +476,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 
 		return NewTest(r.configFactory, r.eventRecorder), nil
 	case ReleaseStatusFailed:
-		log.Info(msgWithReason("release is in a failed state", state.Reason))
+		log.Info(msgWithReason("release is in a failed state", state.Reason, req.Object))
 
 		// If the action strategy is to retry (and not remediate), we behave just like
 		// "flux reconcile hr --force" and .spec.<action>.remediation.retries set to 0.
@@ -502,7 +509,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 		// If the force annotation is set, we can attempt to upgrade the release
 		// without any further checks.
 		if forceRequested {
-			log.Info(msgWithReason("forcing upgrade for failed release", "force requested through annotation"))
+			log.Info(msgWithReason("forcing upgrade for failed release", "force requested through annotation", req.Object))
 			return NewUpgrade(r.configFactory, r.eventRecorder), nil
 		}
 
@@ -531,7 +538,7 @@ func (r *AtomicRelease) actionForState(ctx context.Context, req *Request, state 
 				if interrors.IsOneOf(err, action.ErrReleaseDisappeared, action.ErrReleaseNotObserved, action.ErrReleaseDigest) {
 					// If the rollback target is in any way corrupt,
 					// the most correct remediation is to reattempt the upgrade.
-					log.Info(msgWithReason("unable to verify previous release in storage to roll back to", err.Error()))
+					log.Info(msgWithReason("unable to verify previous release in storage to roll back to", err.Error(), req.Object))
 					return NewUpgrade(r.configFactory, r.eventRecorder), nil
 				}
 
@@ -557,9 +564,9 @@ func (r *AtomicRelease) Type() ReconcilerType {
 	return ReconcilerTypeRelease
 }
 
-func msgWithReason(msg, reason string) string {
+func msgWithReason(msg, reason string, obj *v2.HelmRelease) string {
 	if reason != "" {
-		return fmt.Sprintf("%s: %s", msg, reason)
+		return fmt.Sprintf("%s: %s", msg, reason) + " " + obj.Dump()
 	}
 	return msg
 }

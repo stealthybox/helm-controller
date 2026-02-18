@@ -518,6 +518,11 @@ func Test_DetermineReleaseState(t *testing.T) {
 							Status:             metav1.ConditionTrue,
 							ObservedGeneration: 2,
 						},
+						{
+							Type:               v2.ReleasedCondition,
+							Status:             metav1.ConditionTrue,
+							ObservedGeneration: 2,
+						},
 					},
 				}
 			},
@@ -588,6 +593,11 @@ func Test_DetermineReleaseState(t *testing.T) {
 							Status:             metav1.ConditionTrue,
 							ObservedGeneration: 2,
 						},
+						{
+							Type:               v2.ReleasedCondition,
+							Status:             metav1.ConditionTrue,
+							ObservedGeneration: 2,
+						},
 					},
 				}
 			},
@@ -595,6 +605,43 @@ func Test_DetermineReleaseState(t *testing.T) {
 			values: map[string]any{"foo": "bar"},
 			want: ReleaseState{
 				Status: ReleaseStatusInSync,
+			},
+		},
+		{
+			name: "postRenderers changed but Ready condition matches generation",
+			releases: []*helmrelease.Release{
+				testutil.BuildRelease(&helmrelease.MockReleaseOptions{
+					Name:      mockReleaseName,
+					Namespace: mockReleaseNamespace,
+					Version:   1,
+					Status:    helmreleasecommon.StatusDeployed,
+					Chart:     testutil.BuildChart(),
+				}, testutil.ReleaseWithConfig(map[string]any{"foo": "bar"})),
+			},
+			spec: func(spec *v2.HelmReleaseSpec) {
+				spec.PostRenderers = postRenderers2
+			},
+			status: func(releases []*helmrelease.Release) v2.HelmReleaseStatus {
+				return v2.HelmReleaseStatus{
+					History: v2.Snapshots{
+						release.ObservedToSnapshot(release.ObserveRelease(releases[0])),
+					},
+					ObservedPostRenderersDigest: postrender.Digest(digest.Canonical, postRenderers).String(),
+					Conditions: []metav1.Condition{
+						{
+							Type:               meta.ReadyCondition,
+							Status:             metav1.ConditionFalse, // e.g. DependencyNotReady
+							Reason:             v2.DependencyNotReadyReason,
+							ObservedGeneration: 2, // Matches current generation
+						},
+						// ReleasedCondition is NOT updated to generation 2
+					},
+				}
+			},
+			chart:  testutil.BuildChart(),
+			values: map[string]any{"foo": "bar"},
+			want: ReleaseState{
+				Status: ReleaseStatusOutOfSync,
 			},
 		},
 	}

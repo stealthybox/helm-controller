@@ -20,9 +20,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/fluxcd/pkg/apis/meta"
 	"github.com/fluxcd/pkg/runtime/conditions"
+	"github.com/fluxcd/pkg/runtime/logger"
 	"github.com/fluxcd/pkg/ssa/jsondiff"
 	"helm.sh/helm/v4/pkg/kube"
 	helmreleasecommon "helm.sh/helm/v4/pkg/release/common"
@@ -136,6 +138,11 @@ func DetermineReleaseState(ctx context.Context, cfg *action.ConfigFactory, req *
 	case helmreleasecommon.StatusUninstalled:
 		return ReleaseState{Status: ReleaseStatusAbsent, Reason: "found uninstalled release in storage"}, nil
 	case helmreleasecommon.StatusDeployed:
+		ready := conditions.Get(req.Object, meta.ReadyCondition)
+		log := ctrl.LoggerFrom(ctx).V(logger.InfoLevel)
+
+		log.Info("READYGEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+
 		// Verify the release is in sync with the desired configuration.
 		if err = action.VerifyRelease(rls, cur, req.Chart.Metadata, req.Values); err != nil {
 			switch err {
@@ -153,10 +160,20 @@ func DetermineReleaseState(ctx context.Context, cfg *action.ConfigFactory, req *
 		// get stuck in this check due to a mismatch forever.  The value can't
 		// change without a new generation. Hence, compare the observed digest
 		// for new generations only.
-		ready := conditions.Get(req.Object, meta.ReadyCondition)
-		if ready != nil && ready.ObservedGeneration != req.Object.Generation {
+
+		log.Info("READYGEN: " + strconv.FormatBool(ready.ObservedGeneration != req.Object.Generation) + " " + strconv.FormatInt(ready.ObservedGeneration, 10) + " " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump())
+
+		log.Info(fmt.Sprintf("+%v", ready))
+
+		// "5b580cdc-891e-4d89-b8c9-7a09380c054f | failed to wait for object to sync in-cache after patching"
+		// "5b580cdc-891e-4d89-b8c9-7a09380c054f | REC DEFER GEN END: false 148 148{
+		// if ready != nil && (ready.Status == metav1.ConditionTrue || ready.Status == metav1.ConditionUnknown) {
+
+		if ready != nil && (ready.ObservedGeneration != req.Object.Generation) {
+			// if ready != nil {
 			var postrenderersDigest string
 			if req.Object.Spec.PostRenderers != nil {
+				log.Info("STATE " + strconv.FormatInt(req.Object.Generation, 10) + req.Object.Dump() + " observed: " + strconv.FormatInt(req.Object.Status.ObservedGeneration, 10) + " " + string([]rune(req.Object.Status.ObservedPostRenderersDigest)[6:14]) + "  " + string([]rune(postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()))[6:14])
 				postrenderersDigest = postrender.Digest(digest.Canonical, req.Object.Spec.PostRenderers).String()
 			}
 			if postrenderersDigest != req.Object.Status.ObservedPostRenderersDigest {
