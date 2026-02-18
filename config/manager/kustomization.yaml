@@ -3,6 +3,6 @@ kind: Kustomization
 resources:
 - deployment.yaml
 images:
-  - name: fluxcd/helm-controller
-    newName: fluxcd/helm-controller
-    newTag: v1.4.0
+- name: fluxcd/helm-controller
+  newName: fluxcd/helm-controller
+  newTag: latest
