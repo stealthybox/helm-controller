@@ -1,0 +1,172 @@
++ TEST_NAME=podinfo
++ CHECK_VALUE=cpu
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 111m
+            cpu: 111m
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 111m
+        cpu: 111m
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        37
+    Observed Generation:   37
+    Observed Generation:   37
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:59262ac20e551a7e8b72c9f8fa922e36e1e0d9d23853671f46906795152db2c0
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:afcdd65ded9e787b08f1660746782223488ff77d01e47ef568818fc536f6515d
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               37
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     37
+  Observed Post Renderers Digest:          sha256:fbe361804a4508d62504bda1f7d608524742c3adfce1df0a53cd87f11f396196
++ kubectl apply -f podinfo-1
+ocirepository.source.toolkit.fluxcd.io/podinfo unchanged
+helmrelease.helm.toolkit.fluxcd.io/podinfo configured
+namespace/podinfo unchanged
+clusterrolebinding.rbac.authorization.k8s.io/flux-cluster-admin unchanged
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        38
+    Observed Generation:   38
+    Observed Generation:   38
+    Observed Generation:   37
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:59262ac20e551a7e8b72c9f8fa922e36e1e0d9d23853671f46906795152db2c0
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:afcdd65ded9e787b08f1660746782223488ff77d01e47ef568818fc536f6515d
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               38
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     37
+  Observed Post Renderers Digest:          sha256:fbe361804a4508d62504bda1f7d608524742c3adfce1df0a53cd87f11f396196
++ sleep 1
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        38
+    Observed Generation:   38
+    Observed Generation:   38
+    Observed Generation:   37
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:59262ac20e551a7e8b72c9f8fa922e36e1e0d9d23853671f46906795152db2c0
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:afcdd65ded9e787b08f1660746782223488ff77d01e47ef568818fc536f6515d
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               38
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     37
+  Observed Post Renderers Digest:          sha256:fbe361804a4508d62504bda1f7d608524742c3adfce1df0a53cd87f11f396196
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 1
+            cpu: 1
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 1
+        cpu: 1
++ kubectl apply -f podinfo-2
+ocirepository.source.toolkit.fluxcd.io/podinfo unchanged
+helmrelease.helm.toolkit.fluxcd.io/podinfo configured
+namespace/podinfo unchanged
+clusterrolebinding.rbac.authorization.k8s.io/flux-cluster-admin unchanged
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        39
+    Observed Generation:   38
+    Observed Generation:   38
+    Observed Generation:   37
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:59262ac20e551a7e8b72c9f8fa922e36e1e0d9d23853671f46906795152db2c0
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:afcdd65ded9e787b08f1660746782223488ff77d01e47ef568818fc536f6515d
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               38
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     37
+  Observed Post Renderers Digest:          sha256:fbe361804a4508d62504bda1f7d608524742c3adfce1df0a53cd87f11f396196
++ sleep 2
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        39
+    Observed Generation:   39
+    Observed Generation:   39
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:a266d00c56ad567b1ac60435ac6311072c88292e552c0d3da99cc437d1e0052e
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:97b115040888e5e77e69bc53c0acf2888314dc3d034ed63caab4d78b0dccf8fa
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               39
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     39
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 1
+            cpu: 1
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 2
+        cpu: 2
++ sleep 15
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest'
+  Generation:        39
+    Observed Generation:   39
+    Observed Generation:   39
+  History:
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:a266d00c56ad567b1ac60435ac6311072c88292e552c0d3da99cc437d1e0052e
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Config Digest:                         sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+    Digest:                                sha256:97b115040888e5e77e69bc53c0acf2888314dc3d034ed63caab4d78b0dccf8fa
+    Oci Digest:                            sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Last Attempted Config Digest:            sha256:85120581768b482d51127b1bb361f44058e1b0ced2b8421ae8d00555fa118b79
+  Last Attempted Generation:               39
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     39
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 1
+            cpu: 1
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 2
+        cpu: 2

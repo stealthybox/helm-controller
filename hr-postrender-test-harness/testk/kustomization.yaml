@@ -1,0 +1,363 @@
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - all.yaml
+
+
+patches:
+  - patch: |
+      # add the Traefik sidecar container to the list of already existing ones
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+      - op: add
+        path: /spec/template/spec/containers/-
+        value:
+          name: traefik
+          image: ghcr.io/traefik/traefik:2.11.8
+          resources:
+            limits:
+              cpu: 10
+              memory: 12Gi
+            requests:
+              cpu: 1
+              memory: 6Gi
+          args:
+          - "--configFile=/etc/traefik/static.yml"
+          volumeMounts:
+            - name: "traefik-config"
+              mountPath: "/etc/traefik/"
+            - name: "certificates-local"
+              mountPath: "/mnt/certificates/local/"
+            - name: "genpop-root-ca"
+              mountPath: "/mnt/certificates/sbox/"
+          env:
+            - name: "TRAEFIK_DEBUG"
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+            - name: websecure
+              containerPort: 8443
+              protocol: TCP
+            - name: grpc
+              containerPort: 9443
+              protocol: TCP
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-config
+          configMap:
+            name: traefik-sidecar-loki-distributor
+    target:
+      kind: Deployment
+      name: loki-distributor
+  - patch: |
+      - op: replace
+        path: /spec/ports/0/targetPort
+        value: 8443
+      - op: replace
+        path: /spec/ports/1/targetPort
+        value: 9443
+    target:
+      kind: Service
+      name: loki-distributor
+  - patch: |
+      # add the Traefik sidecar container to the list of already existing ones
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+      - op: add
+        path: /spec/template/spec/containers/-
+        value:
+          name: traefik
+          image: ghcr.io/traefik/traefik:2.11.8
+          resources:
+            limits:
+              cpu: 10
+              memory: 10Gi
+            requests:
+              cpu: 1
+              memory: 1Gi
+          args:
+          - "--configFile=/etc/traefik/static.yml"
+          volumeMounts:
+            - name: "traefik-config"
+              mountPath: "/etc/traefik/"
+            - name: "certificates-local"
+              mountPath: "/mnt/certificates/local/"
+          env:
+            - name: "TRAEFIK_DEBUG"
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+            - name: websecure
+              containerPort: 8020
+              protocol: TCP
+            - name: grpc
+              containerPort: 8877
+              protocol: TCP
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-config
+          configMap:
+            name: traefik-sidecar-loki-ruler
+    target:
+      kind: StatefulSet
+      name: loki-ruler
+  - patch: |
+      - op: replace
+        path: /spec/ports/0/targetPort
+        value: 8443
+      - op: replace
+        path: /spec/ports/1/targetPort
+        value: 9443
+    target:
+      kind: Service
+      name: loki-ruler
+  - patch: |
+      # add the Traefik sidecar container to the list of already existing ones
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+      - op: add
+        path: /spec/template/spec/containers/-
+        value:
+          name: traefik
+          image: ghcr.io/traefik/traefik:2.11.8
+          resources:
+            limits:
+              cpu: 10
+              memory: 10Gi
+            requests:
+              cpu: 1
+              memory: 1Gi
+          args:
+          - "--configFile=/etc/traefik/static.yml"
+          volumeMounts:
+            - name: "traefik-config"
+              mountPath: "/etc/traefik/"
+            - name: "traefik-genpop-client-tls"
+              mountPath: "/etc/traefik/genpop-client-tls"
+            - name: "traefik-genpop-ca-tls"
+              mountPath: "/etc/traefik/genpop-ca-tls"
+            - name: "certificates-local"
+              mountPath: "/mnt/certificates/local/"
+          env:
+            - name: "TRAEFIK_DEBUG"
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+            - name: websecure
+              containerPort: 13100
+              protocol: TCP
+            - name: grpc
+              containerPort: 19095
+              protocol: TCP
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-config
+          configMap:
+            name: traefik-sidecar-loki-query-frontend
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-genpop-ca-tls
+          configMap:
+            name: genpop-root-ca-configmap
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-genpop-client-tls
+          secret:
+            secretName: traefik-tls
+    target:
+      kind: Deployment
+      name: loki-query-frontend
+  - patch: |
+      - op: replace
+        path: /spec/ports/0/port
+        value: 13100
+      - op: replace
+        path: /spec/ports/0/targetPort
+        value: 13100
+      - op: replace
+        path: /spec/ports/1/port
+        value: 19095
+      - op: replace
+        path: /spec/ports/1/targetPort
+        value: 19095
+      - op: replace
+        path: /spec/ports/2/port
+        value: 19096
+      - op: replace
+        path: /spec/ports/2/targetPort
+        value: 19096
+    target:
+      kind: Service
+      name: loki-query-frontend
+  - patch: |
+      # add the Traefik sidecar container to the list of already existing ones
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+      - op: add
+        path: /spec/template/spec/containers/-
+        value:
+          name: traefik
+          image: ghcr.io/traefik/traefik:2.11.8
+          resources:
+            limits:
+              cpu: 10
+              memory: 10Gi
+            requests:
+              cpu: 2
+              memory: 1Gi
+          args:
+          - "--configFile=/etc/traefik/static.yml"
+          volumeMounts:
+            - name: "traefik-config"
+              mountPath: "/etc/traefik/"
+            - name: "certificates-local"
+              mountPath: "/mnt/certificates/local/"
+          env:
+            - name: "TRAEFIK_DEBUG"
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+            - name: websecure
+              containerPort: 8443
+              protocol: TCP
+            - name: grpc
+              containerPort: 9443
+              protocol: TCP
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-config
+          configMap:
+            name: traefik-sidecar-loki-ingester
+    target:
+      kind: StatefulSet
+      name: loki-ingester
+  - patch: |
+      - op: replace
+        path: /spec/ports/0/targetPort
+        value: 8443
+      - op: replace
+        path: /spec/ports/1/targetPort
+        value: 9443
+    target:
+      kind: Service
+      name: loki-ingester
+  - patch: |
+      # remove http and grpc containerPorts so that outside connections can only flow through Traefik. Binding to localhost impairs livenessProbe and readinessProbe
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+    target:
+      kind: Deployment
+      name: loki-querier
+  - patch: |
+      # add the Traefik sidecar container to the list of already existing ones
+      - op: add
+        path: "/spec/template/spec/shareProcessNamespace"
+        value: true
+      - op: add
+        path: /spec/template/spec/containers/-
+        value:
+          name: traefik
+          image: ghcr.io/traefik/traefik:2.11.8
+          resources:
+            limits:
+              cpu: 10
+              memory: 10Gi
+            requests:
+              cpu: 1
+              memory: 1Gi
+          args:
+          - "--configFile=/etc/traefik/static.yml"
+          volumeMounts:
+            - name: "traefik-config"
+              mountPath: "/etc/traefik/"
+            - name: "traefik-genpop-client-tls"
+              mountPath: "/etc/traefik/genpop-client-tls"
+            - name: "traefik-genpop-ca-tls"
+              mountPath: "/etc/traefik/genpop-ca-tls"
+            - name: "certificates-local"
+              mountPath: "/mnt/certificates/local/"
+          env:
+            - name: "TRAEFIK_DEBUG"
+              value: "1"
+          ports:
+            - name: web
+              containerPort: 8000
+              protocol: TCP
+            - name: websecure
+              containerPort: 13100
+              protocol: TCP
+            - name: grpc
+              containerPort: 19095
+              protocol: TCP
+            - name: metrics
+              containerPort: 8082
+              protocol: TCP
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-config
+          configMap:
+            name: traefik-sidecar-loki-querier
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-genpop-ca-tls
+          configMap:
+            name: genpop-root-ca-configmap
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value:
+          name: traefik-genpop-client-tls
+          secret:
+            secretName: traefik-tls
+    target:
+      kind: Deployment
+      name: loki-querier
+  - patch: |-
+      - op: replace
+        path: /spec/ports/0/port
+        value: 13100
+      - op: replace
+        path: /spec/ports/0/targetPort
+        value: 13100
+      - op: replace
+        path: /spec/ports/1/port
+        value: 19095
+      - op: replace
+        path: /spec/ports/1/targetPort
+        value: 19095
+    target:
+      kind: Service
+      name: loki-querier

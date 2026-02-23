@@ -1,0 +1,289 @@
++ TEST_NAME=podinfo
++ CHECK_VALUE=cpu
++ kubectl apply -f podinfo-before
+ocirepository.source.toolkit.fluxcd.io/podinfo unchanged
+helmrelease.helm.toolkit.fluxcd.io/podinfo configured
+namespace/podinfo unchanged
+clusterrolebinding.rbac.authorization.k8s.io/flux-cluster-admin unchanged
++ sleep 10
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 2
+            cpu: 2
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 111m
+        cpu: 111m
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        33
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ echo
+
++ echo ---APPLY 1---
+---APPLY 1---
++ kubectl apply -f podinfo-1
+ocirepository.source.toolkit.fluxcd.io/podinfo unchanged
+helmrelease.helm.toolkit.fluxcd.io/podinfo configured
+namespace/podinfo unchanged
+clusterrolebinding.rbac.authorization.k8s.io/flux-cluster-admin unchanged
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        34
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ sleep 2
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        34
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 2
+            cpu: 2
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 1
+        cpu: 1
++ echo
+
++ echo ---APPLY 2---
+---APPLY 2---
++ kubectl apply -f podinfo-2
+ocirepository.source.toolkit.fluxcd.io/podinfo unchanged
+helmrelease.helm.toolkit.fluxcd.io/podinfo configured
+namespace/podinfo unchanged
+clusterrolebinding.rbac.authorization.k8s.io/flux-cluster-admin unchanged
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        35
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ sleep 2
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        35
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 2
+            cpu: 2
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 2
+        cpu: 2
++ sleep 12
++ hr_status
++ kubectl describe hr -n podinfo podinfo
++ rg 'Generation|History|Revision|Digest|Type|Reason|Status|Message'
+  Generation:        35
+Status:
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                True
+    Type:                  Reconciling
+    Message:               Running 'upgrade' action with timeout of 10m0s
+    Observed Generation:   33
+    Reason:                Progressing
+    Status:                Unknown
+    Type:                  Ready
+    Message:               Helm upgrade succeeded for release podinfo/podinfo.v12 with chart podinfo@6.9.3+def96e703b9c
+    Observed Generation:   32
+    Reason:                UpgradeSucceeded
+    Status:                True
+    Type:                  Released
+  History:
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:532d7d26e410c3d127abf7a87e220952f9f9d6e27a31a1a6527e20e588242c21
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          deployed
+    Config Digest:   sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    Digest:          sha256:f11e5afee5d394ac2ccd29960e9641370fd0562d6437d72540dcec97b595ed72
+    Oci Digest:      sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+    Status:          superseded
+  Last Attempted Config Digest:            sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  Last Attempted Generation:               33
+  Last Attempted Revision:                 6.9.3+def96e703b9c
+  Last Attempted Revision Digest:          sha256:def96e703b9ccb467dbdbba7afd1c521b15216b50e1f3f0d4683145dffd41b2a
+  Observed Generation:                     32
+  Observed Post Renderers Digest:          sha256:7b29ae4f2c7981f4bf28b73fded8bec3e11ea3e26b7ab91c66e516516e08236b
+  Type    Reason            Age    From             Message
++ check_diff
++ helm get manifest -n podinfo podinfo
++ grep cpu
+            cpu: 1m
+            cpu: 2
+            cpu: 2
++ kubectl describe hr -n podinfo podinfo
++ grep cpu
+        cpu: 2
+        cpu: 2
++ kubectl logs deployments/helm-controller -n helm-system
++ grep '"namespace":"podinfo"'
++ jq '.reconcileID + " | " + .msg'
++ grep -E '^.|START'
