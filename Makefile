@@ -25,10 +25,10 @@ GO_TEST_ARGS ?=
 # Allows for defining additional Docker buildx arguments, e.g. '--push'.
 BUILD_ARGS ?= --load
 # Architectures to build images for.
-BUILD_PLATFORMS ?= linux/amd64
+BUILD_PLATFORMS ?= linux/arm64
 
 # Architecture to use envtest with
-ENVTEST_ARCH ?= amd64
+ENVTEST_ARCH ?= arm64
 
 # Paths to download the CRD dependency to.
 CRD_DEP_ROOT ?= $(BUILD_DIR)/config/crd/bases
